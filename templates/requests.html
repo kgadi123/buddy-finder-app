@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Requests & Buddies - Buddy Finder</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <div class="logo">🎓 Buddy Finder</div>
+            <div class="nav-links">
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('requests') }}">Requests</a>
+                <a href="{{ url_for('logout') }}">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="requests-container">
+            <!-- Accepted Buddies Section -->
+            <div class="dashboard-header">
+                <h1>👥 My Study Buddies</h1>
+                <p>People you've connected with</p>
+            </div>
+
+            {% if accepted_buddies %}
+                <div class="user-grid" style="margin-bottom: 40px;">
+                    {% for buddy in accepted_buddies %}
+                    <div class="user-card">
+                        <h3>{{ buddy.user.username }} <span class="badge">Connected</span></h3>
+                        <div class="info-row">
+                            <strong>Subject:</strong> <span>{{ buddy.user.subject }}</span>
+                        </div>
+                        <div class="info-row">
+                            <strong>Availability:</strong> <span>{{ buddy.user.availability }}</span>
+                        </div>
+                        <div class="info-row">
+                            <strong>Location:</strong> <span>{{ buddy.user.location }}</span>
+                        </div>
+                        {% if buddy.user.bio %}
+                        <div class="bio">
+                            <strong>Bio:</strong> {{ buddy.user.bio }}
+                        </div>
+                        {% endif %}
+                        <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #e0e0e0;">
+                            <small style="color: #888;">Connected since {{ buddy.since.strftime('%B %d, %Y') }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div style="background: white; padding: 30px; border-radius: 15px; text-align: center; margin-bottom: 40px;">
+                    <p style="color: #666;">You haven't connected with any study buddies yet.</p>
+                </div>
+            {% endif %}
+
+            <!-- Incoming Requests Section -->
+            <div class="dashboard-header">
+                <h1>📬 Incoming Requests</h1>
+                <p>Respond to buddy requests from other students</p>
+            </div>
+
+            {% if incoming_requests %}
+                {% for req in incoming_requests %}
+                <div class="request-card">
+                    <div class="header">
+                        <div>
+                            <h3>{{ req.sender.username }}</h3>
+                            <p style="color: #666; font-size: 14px;">Sent {{ req.created_at.strftime('%B %d, %Y at %I:%M %p') }}</p>
+                        </div>
+                    </div>
+                    <div class="info-row">
+                        <strong>Subject:</strong> <span>{{ req.sender.subject }}</span>
+                    </div>
+                    <div class="info-row">
+                        <strong>Availability:</strong> <span>{{ req.sender.availability }}</span>
+                    </div>
+                    <div class="info-row">
+                        <strong>Location:</strong> <span>{{ req.sender.location }}</span>
+                    </div>
+                    {% if req.sender.bio %}
+                    <div class="bio">
+                        <strong>Bio:</strong> {{ req.sender.bio }}
+                    </div>
+                    {% endif %}
+                    <div class="request-actions">
+                        <a href="{{ url_for('accept_request', request_id=req.id) }}" class="btn btn-success">Accept</a>
+                        <a href="{{ url_for('decline_request', request_id=req.id) }}" class="btn btn-danger">Decline</a>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div style="background: white; padding: 30px; border-radius: 15px; text-align: center; margin-bottom: 40px;">
+                    <p style="color: #666;">No incoming requests at the moment.</p>
+                </div>
+            {% endif %}
+
+            <!-- Sent Requests Section -->
+            <div class="dashboard-header">
+                <h1>📤 Sent Requests</h1>
+                <p>Track your outgoing buddy requests</p>
+            </div>
+
+            {% if sent_requests %}
+                {% for req in sent_requests %}
+                <div class="request-card {% if req.status == 'accepted' %}status-accepted{% elif req.status == 'declined' %}status-declined{% endif %}">
+                    <div class="header">
+                        <div>
+                            <h3>{{ req.receiver.username }}
+                                {% if req.status == 'pending' %}
+                                    <span class="status-badge status-pending">Pending</span>
+                                {% elif req.status == 'accepted' %}
+                                    <span class="status-badge status-accepted-badge">Accepted ✓</span>
+                                {% elif req.status == 'declined' %}
+                                    <span class="status-badge status-declined-badge">Declined</span>
+                                {% endif %}
+                            </h3>
+                            <p style="color: #666; font-size: 14px;">
+                                Sent {{ req.created_at.strftime('%B %d, %Y') }}
+                                {% if req.status != 'pending' %}
+                                    • {{ req.status.capitalize() }} {{ req.updated_at.strftime('%B %d, %Y') }}
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="info-row">
+                        <strong>Subject:</strong> <span>{{ req.receiver.subject }}</span>
+                    </div>
+                    <div class="info-row">
+                        <strong>Availability:</strong> <span>{{ req.receiver.availability }}</span>
+                    </div>
+                    <div class="info-row">
+                        <strong>Location:</strong> <span>{{ req.receiver.location }}</span>
+                    </div>
+                    {% if req.status == 'pending' %}
+                    <div class="request-actions">
+                        <a href="{{ url_for('cancel_request', request_id=req.id) }}" class="btn btn-secondary-action">Cancel Request</a>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+                <div style="background: white; padding: 30px; border-radius: 15px; text-align: center; margin-bottom: 40px;">
+                    <p style="color: #666;">You haven't sent any buddy requests yet.</p>
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-primary" style="margin-top: 20px;">Find Study Buddies</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile Setup - Buddy Finder</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <div class="form-container">
+        <h2>Complete Your Profile</h2>
+        <form method="POST" action="{{ url_for('profile_setup') }}">
+            <div class="form-group">
+                <label for="subject">Subject/Course</label>
+                <input type="text" id="subject" name="subject" placeholder="e.g., Computer Science, Math" required>
+            </div>
+            <div class="form-group">
+                <label for="availability">Availability</label>
+                <input type="text" id="availability" name="availability" placeholder="e.g., Weekdays 3-6pm, Weekends" required>
+            </div>
+            <div class="form-group">
+                <label for="location">Location</label>
+                <input type="text" id="location" name="location" placeholder="e.g., Campus Library, Online" required>
+            </div>
+            <div class="form-group">
+                <label for="bio">Bio (Optional)</label>
+                <textarea id="bio" name="bio" placeholder="Tell others about yourself and your study goals..."></textarea>
+            </div>
+            <button type="submit" class="btn-submit">Complete Profile</button>
+        </form>
+    </div>
+</body>
+</html>
